@@ -174,9 +174,10 @@ class VerifyIn(BaseModel):
     guardian_proof: bool = False
 
 
-class VisionVerifyIn(BaseModel):
+class AiVerifyIn(BaseModel):
     candidate_id: str                 # the other case in the high-scoring pair
-    consent: bool = False             # explicit consent to send photos to the cloud
+    consent: bool = False             # explicit consent to send PHOTOS to the cloud
+    include_photo: bool = True        # also run the face check (needs consent + photos)
     override_band: bool = False       # allow a below-band pair (logged); default refuses
 
 
@@ -299,41 +300,34 @@ def get_match(case_id: str):
         return {"case_id": case_id, "candidates": [], "note": "matcher unavailable"}
 
 
-# Connected-tier ONLY. Optional cloud vision second-opinion on a HIGH-scoring pair.
-# Off unless GEMINI_API_KEY is set. Never runs on minors. Requires explicit consent.
-# Advisory only: returns a verdict for a human; never changes case status by itself.
-VISION_MIN_SCORE = float(os.environ.get("VISION_MIN_SCORE", "0.90"))
+# Connected-tier ONLY. Optional Claude (Anthropic) second-opinion on a HIGH-scoring pair.
+# Off unless ANTHROPIC_API_KEY is set. Advisory only — returns verdicts for a human,
+# never changes case status. Two checks: DATA (user records, always) + FACE (photos,
+# only when both have a photo, neither is a minor, and consent is given).
+AI_VERIFY_MIN_SCORE = float(os.environ.get("AI_VERIFY_MIN_SCORE", "0.90"))
+
+_AI_RECORD_FIELDS = ("name", "gender", "age_band", "language", "languages", "state",
+                     "district", "last_seen_location", "physical_description",
+                     "clothing", "medical_notes")
 
 
-@app.post("/match/{case_id}/vision-verify")
-def vision_verify(case_id: str, body: VisionVerifyIn):
-    from ml import vision_adjudicator as vision
-    if not vision.enabled():
-        # feature simply off — not an error
+@app.post("/match/{case_id}/ai-verify")
+def ai_verify(case_id: str, body: AiVerifyIn):
+    from ml import ai_adjudicator as ai
+    if not ai.enabled():
         return {"ok": False, "status": "disabled",
-                "reason": "vision adjudication is off (no GEMINI_API_KEY)"}
+                "reason": "AI adjudication is off (no ANTHROPIC_API_KEY)"}
 
     other = body.candidate_id
     con = db.connect()
     try:
+        cols = "case_id, is_minor, " + ", ".join(_AI_RECORD_FIELDS)
         rows = {r["case_id"]: r for r in con.execute(
-            "SELECT case_id, is_minor, name, age_band, gender, language FROM cases "
-            "WHERE case_id IN (?,?)", (case_id, other)).fetchall()}
+            f"SELECT {cols} FROM cases WHERE case_id IN (?,?)", (case_id, other)).fetchall()}
         if case_id not in rows or other not in rows:
             return _err(404, "case not found")
 
-        # SAFETY: minors are never photographed to the cloud — text-only verification.
-        if rows[case_id]["is_minor"] or rows[other]["is_minor"]:
-            db.log_event(con, case_id, "flagged", "safety",
-                         {"reason": "vision_blocked_minor", "candidate": other})
-            con.commit()
-            return _err(403, "vision adjudication is not permitted when a case is a minor")
-
-        # CONSENT: explicit opt-in required before any image leaves the device.
-        if not body.consent:
-            return _err(403, "consent required to send photos to the vision service")
-
-        # HIGH-BAND GATE: only spend a cloud call on an already-high text match.
+        # HIGH-BAND GATE: only spend a Claude call on an already-high text match.
         text_score = None
         try:
             from ml.match import match as ml_match
@@ -343,35 +337,50 @@ def vision_verify(case_id: str, body: VisionVerifyIn):
                     break
         except Exception:
             text_score = None
-        if not body.override_band and (text_score is None or text_score < VISION_MIN_SCORE):
-            return _err(409, f"text match score {text_score} below vision band "
-                             f"{VISION_MIN_SCORE}; not escalating")
+        if not body.override_band and (text_score is None or text_score < AI_VERIFY_MIN_SCORE):
+            return _err(409, f"text match score {text_score} below AI band "
+                             f"{AI_VERIFY_MIN_SCORE}; not escalating")
 
-        # Both cases must have an enrolled photo (decrypted locally, in memory only).
-        img_a = facelib.load_raw(con, case_id)
-        img_b = facelib.load_raw(con, other)
-        if img_a is None or img_b is None:
-            return _err(422, "both cases must have an enrolled photo for vision verify")
+        # DATA check — Claude adjudicates the two user records (text only, always runs).
+        rec_a = {k: rows[case_id][k] for k in _AI_RECORD_FIELDS}
+        rec_b = {k: rows[other][k] for k in _AI_RECORD_FIELDS}
+        data_verdict = ai.compare_records(rec_a, rec_b)
 
-        hint = (f"reported age band {rows[case_id]['age_band']}, gender "
-                f"{rows[case_id]['gender']}")
-        result = vision.compare_faces(img_a, img_b, hint=hint)
+        # FACE check — gated: photos never sent for minors; explicit consent required.
+        is_minor = bool(rows[case_id]["is_minor"] or rows[other]["is_minor"])
+        face_verdict: dict
+        if body.include_photo and is_minor:
+            db.log_event(con, case_id, "flagged", "safety",
+                         {"reason": "face_blocked_minor", "candidate": other})
+            face_verdict = {"ok": False, "status": "skipped",
+                            "reason": "photos are never sent for minors (text-only)"}
+        elif body.include_photo and not body.consent:
+            face_verdict = {"ok": False, "status": "skipped",
+                            "reason": "consent required to send photos"}
+        elif body.include_photo:
+            img_a = facelib.load_raw(con, case_id)
+            img_b = facelib.load_raw(con, other)
+            if img_a is None or img_b is None:
+                face_verdict = {"ok": False, "status": "skipped",
+                                "reason": "both cases must have an enrolled photo"}
+            else:
+                hint = (f"reported age band {rows[case_id]['age_band']}, "
+                        f"gender {rows[case_id]['gender']}")
+                face_verdict = ai.compare_faces(img_a, img_b, hint=hint)
+        else:
+            face_verdict = {"ok": False, "status": "skipped", "reason": "photo check not requested"}
 
         # Local audit — responsible-data-handling: record every external call.
         db.log_event(con, case_id, "note", "operator", {
-            "event": "vision_adjudication", "candidate": other,
-            "text_score": text_score, "model": result.get("model"),
-            "verdict": result.get("verdict"), "confidence": result.get("confidence"),
-            "ok": result.get("ok")})
+            "event": "ai_adjudication", "candidate": other, "text_score": text_score,
+            "model": data_verdict.get("model") or face_verdict.get("model"),
+            "data_verdict": data_verdict.get("verdict"),
+            "face_verdict": face_verdict.get("verdict")})
         con.commit()
 
-        if not result.get("ok"):
-            return {"ok": False, "status": result.get("status", "error"),
-                    "reason": result.get("reason"), "candidate_id": other}
         return {"ok": True, "case_id": case_id, "candidate_id": other,
                 "text_score": text_score, "advisory": True,
-                "verdict": result["verdict"], "confidence": result.get("confidence"),
-                "reason": result.get("reason"), "model": result.get("model")}
+                "data": data_verdict, "face": face_verdict}
     finally:
         con.close()
 

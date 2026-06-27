@@ -124,23 +124,23 @@ Extended status values (additive): `potential_match`, `volunteer_dispatched`, `v
 
 ---
 
-## Connected-tier vision adjudication (ADDITIVE — optional, off by default)
+## Connected-tier AI adjudication (ADDITIVE — optional, off by default)
 
-### `POST /match/{case_id}/vision-verify`  → advisory photo second-opinion on a HIGH-scoring pair
-Body: `{ "candidate_id": "KMP-…", "consent": true, "override_band": false }`
+### `POST /match/{case_id}/ai-verify`  → advisory Claude second-opinion on a HIGH-scoring pair
+Body: `{ "candidate_id": "KMP-…", "consent": true, "include_photo": true, "override_band": false }`
 ```jsonc
-{ "ok": true, "case_id": "KMP-…", "candidate_id": "KMP-…", "advisory": true,
-  "text_score": 0.99, "verdict": "same|different|unsure", "confidence": 0.0,
-  "reason": "…", "model": "gemma-4-31b-it" }
+{ "ok": true, "case_id": "KMP-…", "candidate_id": "KMP-…", "advisory": true, "text_score": 0.99,
+  "data": { "ok": true, "verdict": "same|different|unsure", "confidence": 0.9, "reason": "…", "model": "claude-opus-4-8" },
+  "face": { "ok": true, "verdict": "same|different|unsure", "confidence": 0.85, "reason": "…", "model": "claude-opus-4-8" } }
 ```
-Sends both cases' photos to a cloud vision LLM (Gemini) **only** when all guards pass; the result is **advisory** — it annotates a candidate for a human, never changes case status.
+Uses the **Anthropic API (Claude, `claude-opus-4-8`)** for two advisory checks — **DATA** (the two user records, always) and **FACE** (the two photos, gated). Both **annotate** the candidate for a human; neither changes case status. `face.status:"skipped"` (with a reason) when a guard isn't met.
 
 **Guards (enforced server-side):**
-- **Off by default** — returns `{ok:false, status:"disabled"}` unless `GEMINI_API_KEY` is set. Offline core is unaffected.
-- **Minors:** `403` — photos are never sent when either case is a minor (text-only path only).
-- **Consent:** `403` unless `consent:true` (explicit opt-in before any image leaves the device).
-- **High-band gate:** `409` if the pair's text score `< VISION_MIN_SCORE` (default `0.90`), unless `override_band:true` — so a cloud call is spent only on already-likely matches.
-- **Photos required:** `422` if either case has no enrolled photo.
-- **Audit:** every call is logged locally (`case_events`) with model/verdict/confidence/score.
+- **Off by default** — returns `{ok:false, status:"disabled"}` unless `ANTHROPIC_API_KEY` is set. Offline core is unaffected.
+- **High-band gate:** `409` if the pair's text score `< AI_VERIFY_MIN_SCORE` (default `0.90`), unless `override_band:true` — so a Claude call is spent only on already-likely matches.
+- **Minors:** the FACE check is **skipped** (photos never sent); the DATA (text) check still runs.
+- **Consent:** the FACE check is **skipped** unless `consent:true` (explicit opt-in before any image leaves the device).
+- **Photos required:** FACE skipped if either case has no enrolled photo.
+- **Audit:** every call is logged locally (`case_events`) with model + both verdicts + score.
 
-**Ownership:** endpoint + guards → **Stream B**; the provider adapter (`ml/vision_adjudicator.py`) → **Stream A**; a "Confirm with photo" action on a high-scoring match card (consent-gated, hidden for minors) → **Stream C**.
+**Ownership:** endpoint + guards → **Stream B**; the Claude adapter (`ml/ai_adjudicator.py`) → **Stream A**; an "AI second opinion" action on a high-scoring match card (photo consent-gated, hidden for minors) → **Stream C**.

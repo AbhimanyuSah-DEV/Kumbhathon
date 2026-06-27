@@ -21,6 +21,10 @@ numpy                   # vector math for the light matcher + face templates
 # numpy hashing fallback, so this is recommended but not strictly required.
 scikit-learn
 
+# Anthropic SDK — connected-tier AI adjudicator (Claude: face + data matching on
+# high-scoring pairs). Feature stays off unless ANTHROPIC_API_KEY is set.
+anthropic
+
 # ── OPTIONAL HEAVY upgrade (pulled in by requirements-heavy.txt) ─────────────────
 # sentence-transformers   # LaBSE multilingual embeddings (pre-trained)
 # faiss-cpu               # vector index
