@@ -42,10 +42,20 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="CrowdOS / Reunify API", version="1.0.0", lifespan=lifespan)
 
-# Phase 2 integration: let the Vite dev frontend reach the API live (browser CORS).
+# CORS: the Vite dev frontend by default, plus any origins in ALLOWED_ORIGINS
+# (comma-separated). For a shared demo API consumed by another team's dashboard,
+# set ALLOWED_ORIGINS="*" to allow any browser origin — safe here because no cookies
+# are used (the wildcard only relaxes browser-side origin checks, not server auth).
+_origins_env = os.environ.get("ALLOWED_ORIGINS", "").strip()
+if _origins_env == "*":
+    _allow_origins = ["*"]
+elif _origins_env:
+    _allow_origins = [o.strip() for o in _origins_env.split(",") if o.strip()]
+else:
+    _allow_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=_allow_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
