@@ -1,0 +1,69 @@
+/* Design tokens — seeded in Phase 0 from design.md §1. Stream C builds on these.
+   Load Noto fonts for Indic scripts before render (design.md §2, §6). */
+
+:root {
+  /* Brand & accent */
+  --primary:            #cc785c;  /* coral — primary CTAs only, NEVER alarm */
+  --primary-active:     #a9583e;
+  --primary-disabled:   #e6dfd8;
+  --accent-teal:        #5db8a6;
+  --accent-amber:       #e8a55a;
+
+  /* Surfaces */
+  --canvas:               #faf9f5;
+  --surface-soft:         #f5f0e8;
+  --surface-card:         #efe9de;
+  --surface-cream-strong: #e8e0d2;
+  --surface-dark:         #181715;
+  --surface-dark-elevated:#252320;
+  --surface-dark-soft:    #1f1e1b;
+  --hairline:             #e6dfd8;
+  --hairline-soft:        #ebe6df;
+
+  /* Text */
+  --ink:          #141413;
+  --body-strong:  #252523;
+  --body:         #3d3d3a;
+  --muted:        #6c6a64;
+  --muted-soft:   #8e8b82;
+  --on-primary:   #ffffff;
+  --on-dark:      #faf9f5;
+  --on-dark-soft: #a09d96;
+
+  /* Semantic / STATUS (always pair with icon + label — never color alone) */
+  --success: #5db872;  /* reunited / safe */
+  --warning: #d4a017;  /* pending */
+  --error:   #c64545;  /* validation error / critical escalation ONLY */
+  --info:    #5db8a6;  /* found / active */
+  --neutral: #6c6a64;  /* offline / still-searching — calm, not alarming */
+
+  /* Fonts */
+  --font-display: "Tiempos Headline", "Cormorant Garamond", Georgia, serif;     /* Latin/brand only */
+  --font-sans:    "Inter", "Noto Sans", -apple-system, "Segoe UI", sans-serif;
+  --font-indic:   "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Telugu",
+                  "Noto Sans Bengali", "Noto Sans Kannada", "Noto Sans Gujarati",
+                  "Noto Sans", sans-serif;
+  --font-mono:    "JetBrains Mono", "Noto Sans Mono", monospace;
+
+  /* Radius */
+  --r-xs: 4px;  --r-sm: 6px;  --r-md: 8px;  --r-lg: 12px;
+  --r-xl: 16px; --r-pill: 9999px;
+
+  /* Spacing (4px base) */
+  --s-xxs: 4px; --s-xs: 8px; --s-sm: 12px; --s-md: 16px;
+  --s-lg: 24px; --s-xl: 32px; --s-xxl: 48px; --s-section: 96px;
+}
+
+html, body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--body);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+h1, h2, h3 { color: var(--ink); font-family: var(--font-display); font-weight: 400; letter-spacing: -0.5px; }
+
+/* Min 44px touch targets (design.md §6) */
+button, .btn, input, .tap { min-height: 44px; }

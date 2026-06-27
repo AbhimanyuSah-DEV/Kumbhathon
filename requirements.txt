@@ -1,0 +1,29 @@
+# CrowdOS / Reunify — Python deps, tiered so the OFFLINE CORE installs with no
+# heavy downloads. Phase 0 (scaffold + load_data) still needs nothing (stdlib only).
+#
+#   python -m venv .venv && source .venv/Scripts/activate   (Windows Git Bash)
+#   pip install -r requirements.txt          # core: backend + LIGHT matcher
+#   pip install -r requirements-heavy.txt    # optional upgrade: LaBSE + FAISS + face
+#
+# The matcher auto-selects: LIGHT char-ngram TF-IDF (no download) by default, and
+# LaBSE embeddings + FAISS only if the heavy deps + model are present.
+
+# ── CORE: backend API + light matcher (NO model download) ───────────────────────
+fastapi
+uvicorn[standard]
+pydantic
+python-dotenv
+python-multipart        # multipart file uploads (/cases/{id}/photo, /search/face)
+rapidfuzz               # fuzzy name/description agreement in linkage.py
+numpy                   # vector math for the light matcher + face templates
+
+# scikit-learn powers the char-ngram TF-IDF when present; the matcher has a pure
+# numpy hashing fallback, so this is recommended but not strictly required.
+scikit-learn
+
+# ── OPTIONAL HEAVY upgrade (pulled in by requirements-heavy.txt) ─────────────────
+# sentence-transformers   # LaBSE multilingual embeddings (pre-trained)
+# faiss-cpu               # vector index
+# insightface             # face templates (pre-trained); raw images never stored/synced
+# onnxruntime             # insightface runtime
+# anthropic               # optional connected copilot (claude-*); core never depends on it

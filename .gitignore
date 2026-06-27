@@ -1,0 +1,36 @@
+# secrets — NEVER commit (AuraKit rule)
+.env
+.env.*
+!.env.example
+# non-secret build config for Vercel (mock-data frontend deploy) — safe to commit
+!frontend/.env.production
+
+# data artifacts
+*.db
+*.faiss
+*.index
+models/
+# encrypted raw face images — LOCAL ONLY, never commit/sync
+backend/_media/
+*.enc
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# node / frontend
+node_modules/
+dist/
+.vite/
+
+# misc
+.DS_Store
+Thumbs.db
+
+# external dataset (cloned separately, has its own .git)
+claude-impact-labs-data/
+
+# local-only Claude settings
+.claude/settings.local.json

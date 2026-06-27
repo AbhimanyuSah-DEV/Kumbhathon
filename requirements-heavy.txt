@@ -1,0 +1,20 @@
+# Optional HEAVY upgrade for the matcher + face. The offline core does NOT need these
+# (the matcher falls back to char-ngram TF-IDF; face falls back to a hashed stub).
+# All PRE-TRAINED — we never train/fine-tune (implementation.md §0).
+#
+#   pip install -r requirements.txt -r requirements-heavy.txt
+#
+# On first use, ml/embeddings.py will load the LaBSE model from the local HF cache;
+# set MATCHER_ALLOW_DOWNLOAD=1 to permit the one-time model download.
+
+-r requirements.txt
+
+sentence-transformers     # sentence-transformers/LaBSE multilingual encoder
+faiss-cpu                 # FAISS inner-product index (dense LaBSE vectors)
+
+# Face (templates only — raw images stay encrypted + local + never synced):
+insightface
+onnxruntime
+
+# Optional connected copilot (cloud-only; core is fully offline without it):
+anthropic

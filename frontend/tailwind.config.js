@@ -1,0 +1,86 @@
+/** Tailwind theme = design.md §1–§3 tokens, mirrored from src/tokens.css.
+ *  Colors reference the CSS variables so the single source of truth stays tokens.css. */
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        primary: 'var(--primary)',
+        'primary-active': 'var(--primary-active)',
+        'primary-disabled': 'var(--primary-disabled)',
+        'accent-teal': 'var(--accent-teal)',
+        'accent-amber': 'var(--accent-amber)',
+        canvas: 'var(--canvas)',
+        'surface-soft': 'var(--surface-soft)',
+        'surface-card': 'var(--surface-card)',
+        'surface-cream-strong': 'var(--surface-cream-strong)',
+        'surface-dark': 'var(--surface-dark)',
+        'surface-dark-elevated': 'var(--surface-dark-elevated)',
+        'surface-dark-soft': 'var(--surface-dark-soft)',
+        hairline: 'var(--hairline)',
+        'hairline-soft': 'var(--hairline-soft)',
+        ink: 'var(--ink)',
+        'body-strong': 'var(--body-strong)',
+        body: 'var(--body)',
+        muted: 'var(--muted)',
+        'muted-soft': 'var(--muted-soft)',
+        'on-primary': 'var(--on-primary)',
+        'on-dark': 'var(--on-dark)',
+        'on-dark-soft': 'var(--on-dark-soft)',
+        // Semantic / status — always paired with an icon + label in components.
+        success: 'var(--success)',
+        warning: 'var(--warning)',
+        error: 'var(--error)',
+        info: 'var(--info)',
+        neutral: 'var(--neutral)',
+      },
+      fontFamily: {
+        display: 'var(--font-display)',
+        sans: 'var(--font-sans)',
+        indic: 'var(--font-indic)',
+        mono: 'var(--font-mono)',
+      },
+      borderRadius: {
+        xs: 'var(--r-xs)',
+        sm: 'var(--r-sm)',
+        md: 'var(--r-md)',
+        lg: 'var(--r-lg)',
+        xl: 'var(--r-xl)',
+        pill: 'var(--r-pill)',
+      },
+      spacing: {
+        xxs: 'var(--s-xxs)',
+        xs: 'var(--s-xs)',
+        sm: 'var(--s-sm)',
+        md: 'var(--s-md)',
+        lg: 'var(--s-lg)',
+        xl: 'var(--s-xl)',
+        xxl: 'var(--s-xxl)',
+        section: 'var(--s-section)',
+      },
+      fontSize: {
+        // design.md §2.2 scale
+        'display-xl': ['64px', { lineHeight: '1.05', letterSpacing: '-1.5px', fontWeight: '400' }],
+        'display-lg': ['48px', { lineHeight: '1.1', letterSpacing: '-1px', fontWeight: '400' }],
+        'display-md': ['36px', { lineHeight: '1.15', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-sm': ['28px', { lineHeight: '1.2', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'title-lg': ['22px', { lineHeight: '1.3', fontWeight: '500' }],
+        'title-md': ['18px', { lineHeight: '1.4', fontWeight: '500' }],
+        'title-sm': ['16px', { lineHeight: '1.4', fontWeight: '500' }],
+        'body-md': ['16px', { lineHeight: '1.55' }],
+        'body-sm': ['14px', { lineHeight: '1.55' }],
+        caption: ['13px', { lineHeight: '1.4', fontWeight: '500' }],
+        'caption-uc': ['12px', { lineHeight: '1.4', letterSpacing: '1.5px', fontWeight: '500' }],
+      },
+      boxShadow: {
+        // design.md §3 — single soft shadow, used rarely on hover/floating items.
+        soft: '0 1px 3px rgba(20,20,19,0.08)',
+        float: '0 4px 16px rgba(20,20,19,0.12)',
+      },
+      minHeight: { tap: '44px' },
+      minWidth: { tap: '44px' },
+    },
+  },
+  plugins: [],
+}

@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(MATCHER_LIGHT=1 ./.venv/Scripts/python.exe -m ml.eval)",
+      "Bash(MATCHER_ALLOW_DOWNLOAD=1 timeout 400 ./.venv/Scripts/python.exe -c ' *)",
+      "Bash(echo \"EXIT=$?\")",
+      "PowerShell(Start-Job -Name vite -ScriptBlock { Set-Location \"C:\\\\Users\\\\Vidushi\\\\coding\\\\CLaude Impact\\\\frontend\"; npm run dev } | Out-Null; Start-Sleep -Seconds 7; try { $r = Invoke-WebRequest -Uri \"http://localhost:5173/\" -UseBasicParsing -TimeoutSec 10; \"STATUS: $\\($r.StatusCode\\)\"; if \\($r.Content -match 'id=\"root\"'\\) { \"ROOT DIV: present\" }; if \\($r.Content -match 'main.jsx'\\) { \"ENTRY: main.jsx referenced\" } } catch { \"ERROR: $_\" })",
+      "Bash(./.venv/Scripts/python.exe -c \"import urllib.request; urllib.request.urlopen\\('http://127.0.0.1:8001/health',timeout=2\\)\")",
+      "Bash(break)",
+      "Bash(./.venv/Scripts/python.exe -c ' *)",
+      "PowerShell(Get-Job -Name vite -ErrorAction SilentlyContinue)",
+      "PowerShell(Receive-Job -Name vite -ErrorAction SilentlyContinue)",
+      "PowerShell(Remove-Job -Force -ErrorAction SilentlyContinue)",
+      "Bash(rm -f scripts/_smoke_8002.py)",
+      "Bash(rm -rf backend/_media)",
+      "Bash(./.venv/Scripts/python.exe scripts/load_data.py)",
+      "Bash(./.venv/Scripts/python.exe -m ml.geocode)",
+      "Bash(HF_HUB_DISABLE_SYMLINKS_WARNING=1 MATCHER_ALLOW_DOWNLOAD=1 ./.venv/Scripts/python.exe -m ml.eval)",
+      "Bash(.venv/Scripts/python.exe -m uvicorn --version)",
+      "Bash(npm --version)",
+      "Bash(.venv/Scripts/python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000)",
+      "Bash(curl -s --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/health)",
+      "Bash(curl -s http://127.0.0.1:8000/dashboard/stats)",
+      "Bash(.venv/Scripts/python.exe -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\('total cases:', d.get\\('total'\\)\\); print\\('by_status:', d.get\\('by_status'\\)\\)\")",
+      "Bash(.venv/Scripts/python.exe -)",
+      "Bash(npm run *)",
+      "Bash(ls \"C:/Users/Vidushi/.claude/projects/c--Users-Vidushi-coding-CLaude-Impact/memory/\" 2>/dev/null && echo \"---MEMORY.md---\" && cat \"C:/Users/Vidushi/.claude/projects/c--Users-Vidushi-coding-CLaude-Impact/memory/MEMORY.md\" 2>/dev/null || echo \"\\(no memory dir/index yet\\)\")",
+      "Read(//c/Users/Vidushi/.claude/projects/c--Users-Vidushi-coding-CLaude-Impact/memory/**)",
+      "Bash(ls -la S1.jpg S2.jpg)",
+      "Bash(find . -maxdepth 2 -iname \"s1.jpg\" -o -iname \"s2.jpg\")",
+      "PowerShell($c = Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue; if \\($c\\) { $c.OwningProcess | Select-Object -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue; Write-Output \"killed PID $_\" } } else { Write-Output \"nothing on :8000\" })",
+      "Bash(.venv/Scripts/python.exe -c \"import urllib.request; urllib.request.urlopen\\('http://127.0.0.1:8000/dashboard/stats',timeout=2\\)\")",
+      "Bash(ls -la backend/_media/)",
+      "Bash(git check-ignore *)"
+    ]
+  }
+}
